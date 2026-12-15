@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Пятигорск Дрифт — Центр города</title>
+  <script type="module" crossorigin src="./assets/index-Brcro3h7.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CSe8zqPN.css">
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD Layer -->
+  <div id="hud">
+    <!-- Top Left: Live Rotating GTA-Style City Radar + Street & Traffic Badge -->
+    <div class="top-left">
+      <div class="minimap-wrap">
+        <canvas id="minimap" width="128" height="128"></canvas>
+      </div>
+      <div class="score-panel">
+        <div class="score-row">
+          <span class="label">СЧЁТ</span>
+          <span id="total-score" class="val">0</span>
+        </div>
+        <div class="score-row sub">
+          <span class="label">РЕКОРД</span>
+          <span id="best-score" class="val">0</span>
+        </div>
+        <div id="zone-badge" class="zone-badge">ПРОСПЕКТ КАЛИНИНА</div>
+        <div id="traffic-badge" class="traffic-badge">ОДНОСТОРОННЯЯ ↑</div>
+      </div>
+    </div>
+
+    <!-- Top Center: Live Drift Counter -->
+    <div class="top-center">
+      <div id="drift-box" class="drift-box">
+        <span class="drift-title">DRIFT:</span>
+        <span id="drift-score" class="drift-num">0</span>
+        <span id="drift-mult" class="drift-mult">x1</span>
+      </div>
+      <div class="combo-bar-track">
+        <div id="combo-bar" class="combo-bar-fill"></div>
+      </div>
+      <div id="event-toast" class="event-toast"></div>
+    </div>
+
+    <!-- Top Right: Quick Teleport, Sound, Camera, Reset -->
+    <div class="top-right">
+      <button id="btn-teleport" class="tp-btn" title="Сменить точку в городе">📍 Локация</button>
+      <button id="btn-sound" class="icon-btn" title="Звук" aria-label="Звук">🔊</button>
+      <button id="btn-camera" class="icon-btn" title="Камера (C)" aria-label="Камера">🎥</button>
+      <button id="btn-reset" class="icon-btn" title="Сброс (R)" aria-label="Сброс">↺</button>
+    </div>
+
+    <!-- Bottom Left: Touch Steering -->
+    <div id="steer-zone" class="bottom-left">
+      <div id="btn-left" class="touch-circle" aria-label="Влево">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </div>
+      <div id="btn-right" class="touch-circle" aria-label="Вправо">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Handbrake, Brake, Gas + Speedometer -->
+    <div class="bottom-right">
+      <div class="pedals-col">
+        <div class="pedals-top-row">
+          <div id="btn-brake" class="touch-circle small" aria-label="Тормоз">
+            <span class="btn-tag">ТОРМ</span>
+          </div>
+          <div id="btn-handbrake" class="touch-circle handbrake" aria-label="Ручник">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="6" cy="18" r="2.2"></circle>
+              <line x1="7.5" y1="16.5" x2="18" y2="6"></line>
+              <line x1="15" y1="6" x2="19.5" y2="6"></line>
+            </svg>
+            <span class="hb-label">РУЧНИК</span>
+          </div>
+        </div>
+        <div class="pedals-bottom-row">
+          <div id="btn-gas" class="touch-circle gas" aria-label="Газ">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="7" y="3" width="10" height="18" rx="3"></rect>
+              <line x1="10" y1="7" x2="14" y2="7"></line>
+              <line x1="10" y1="11" x2="14" y2="11"></line>
+              <line x1="10" y1="15" x2="14" y2="15"></line>
+            </svg>
+            <span class="hb-label">ГАЗ</span>
+          </div>
+          <div class="speedo-wrap">
+            <svg class="speedo-svg" viewBox="0 0 100 100">
+              <circle class="speedo-bg" cx="50" cy="50" r="42" stroke-dasharray="198 264" stroke-dashoffset="0" transform="rotate(135 50 50)"></circle>
+              <circle id="rpm-arc" class="speedo-rpm" cx="50" cy="50" r="42" stroke-dasharray="0 264" stroke-dashoffset="0" transform="rotate(135 50 50)"></circle>
+            </svg>
+            <div class="speedo-text">
+              <span id="speed-val">0</span>
+              <span class="speedo-unit">KM/H</span>
+            </div>
+            <div id="gear-val" class="gear-pill">1</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Overlay -->
+  <div id="start-overlay" class="overlay">
+    <div class="start-card">
+      <div id="start-kicker" class="kicker">РЕАЛЬНАЯ КАРТА • 156 УЛИЦ • 2032 ЗДАНИЯ</div>
+      <h1>ПЯТИГОРСК ДРИФТ</h1>
+      <p id="start-subtitle" class="subtitle">Калинина • Кирова • 40 лет Октября • Университи • Вокзал • Пл. Ленина</p>
+      <div class="map-switch">
+        <a id="tab-map-mashuk" href="?map=mashuk" class="map-pill">⛰️ Кольцо Машука</a>
+        <a id="tab-map-city" href="?map=city" class="map-pill active">🏙️ Центр города</a>
+      </div>
+      <div class="hints">
+        <span>🔥 Слева плавный руль (можно водить пальцем) • Справа газ и ручник</span>
+        <span>⌨️ ПК: WASD / Стрелки • Пробел — ручник • C — камера • R — сброс</span>
+      </div>
+      <button id="btn-start" class="start-btn">ЗАГРУЗКА 3D-МИРА...</button>
+    </div>
+  </div>
+
+  <!-- Portrait Rotate Hint -->
+  <div id="rotate-overlay" class="overlay rotate-overlay hidden">
+    <div class="start-card compact">
+      <div class="rotate-icon">📱↻</div>
+      <h2>Поверни телефон горизонтально</h2>
+      <p class="subtitle">Так удобнее рулить двумя большими пальцами</p>
+      <button id="btn-ignore-rotate" class="ghost-btn">Играть всё равно</button>
+    </div>
+  </div>
+
+</body>
+</html>

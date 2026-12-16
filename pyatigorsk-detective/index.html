@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Последняя кабинка — Детектив в Пятигорске</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div id="ambient-backdrop"></div>
+
+  <div id="phone-shell">
+    <!-- Background Scene Layer -->
+    <div id="scene-bg" class="scene-bg"></div>
+    <div id="scene-fx" class="scene-fx"></div>
+    <div class="scene-vignette"></div>
+
+    <!-- Interactive Point-and-Click Hotspots Layer -->
+    <div id="hotspots-layer" class="hotspots-layer"></div>
+
+    <!-- Top Status HUD -->
+    <header id="top-bar" class="top-bar hidden">
+      <div class="stats-pills">
+        <div class="pill time-pill" title="Время до последней кабинки (23:00)">
+          <span>🕒</span><span id="stat-time">20:20</span>
+        </div>
+        <div class="pill money-pill" title="Наличные">
+          <span>💵</span><span id="stat-money">1 500 ₽</span>
+        </div>
+        <div class="pill rep-pill" title="Авторитет в Пятигорске">
+          <span>⭐</span><span id="stat-rep">0</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-phone" class="hud-btn" title="Телефон и улики">
+          📱
+          <span id="unread-badge" class="badge hidden">2</span>
+        </button>
+        <button id="btn-map" class="hud-btn" title="Карта Пятигорска">🗺️</button>
+        <button id="btn-sound" class="hud-btn" title="Звук">🔊</button>
+      </div>
+    </header>
+
+    <!-- Current Location Pill -->
+    <div id="loc-banner" class="loc-banner hidden">
+      <span id="loc-name">Парк «Цветник»</span>
+    </div>
+
+    <!-- Toast Notification (Clue found / New Telegram message) -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Character Portrait Card -->
+    <div id="char-wrap" class="char-wrap hidden">
+      <div class="char-frame">
+        <img id="char-img" src="" alt="" />
+        <div class="char-caption">
+          <div id="char-name" class="char-name"></div>
+          <div id="char-role" class="char-role"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Dialogue & Choices Box -->
+    <section id="dialogue-panel" class="dialogue-panel hidden">
+      <div id="hotspot-hint" class="hotspot-hint hidden"></div>
+      <div id="speaker-tag" class="speaker-tag hidden"></div>
+      <div id="dialogue-text" class="dialogue-text"></div>
+      <div id="choices-list" class="choices-list"></div>
+    </section>
+
+    <!-- Title / Start Screen -->
+    <div id="title-screen" class="title-screen">
+      <div class="title-content">
+        <div class="title-kicker">ИРОНИЧНЫЙ ДЕТЕКТИВ • ПЯТИГОРСК</div>
+        <h1 class="title-logo">ПОСЛЕДНЯЯ<br/>КАБИНКА</h1>
+        <p class="title-desc">
+          20:20. Друг-рилсмейкер пропал в Цветнике, оставив только паническое сообщение в телеге.
+          Пройди по ночному Пятигорску — от ТЦ «Галерея» и парковки «Вершины» до Бесстыжих ванн —
+          и успей на последнюю кабинку на Машук до 23:00.
+        </p>
+        <div class="title-meta">
+          <span>📍 5 локаций</span>
+          <span>🎭 4 героя</span>
+          <span>🔍 Поиск улик</span>
+          <span>🏆 4 концовки</span>
+        </div>
+        <button id="btn-play" class="primary-btn">НАЧАТЬ РАССЛЕДОВАНИЕ</button>
+        <button id="btn-continue" class="secondary-btn hidden">ПРОДОЛЖИТЬ СОХРАНЕНИЕ</button>
+      </div>
+    </div>
+
+    <!-- Ending Screen Overlay -->
+    <div id="ending-screen" class="modal-overlay hidden">
+      <div class="ending-card">
+        <div id="end-badge" class="end-badge">🏆 КОНЦОВКА</div>
+        <h2 id="end-title" class="end-title">ЗОЛОТОЙ ШЕРЛОК КМВ</h2>
+        <p id="end-summary" class="end-summary"></p>
+        <div id="end-stats" class="end-stats"></div>
+        <button id="btn-replay" class="primary-btn">ИГРАТЬ ЗАНОВО (ДРУГОЙ ФИНАЛ)</button>
+      </div>
+    </div>
+
+    <!-- Phone Drawer (Telegram Chats + Clues Inventory) -->
+    <div id="phone-modal" class="modal-overlay hidden">
+      <div class="sheet">
+        <div class="sheet-header">
+          <div class="sheet-tabs">
+            <button id="tab-chats" class="sheet-tab active">💬 Чаты</button>
+            <button id="tab-clues" class="sheet-tab">🔍 Улики (<span id="clue-count">0</span>)</button>
+          </div>
+          <button id="close-phone" class="close-btn">✕</button>
+        </div>
+        <div id="phone-chats-view" class="sheet-body"></div>
+        <div id="phone-clues-view" class="sheet-body hidden"></div>
+      </div>
+    </div>
+
+    <!-- Pyatigorsk Map Drawer -->
+    <div id="map-modal" class="modal-overlay hidden">
+      <div class="sheet map-sheet">
+        <div class="sheet-header">
+          <div class="sheet-title">🗺️ Карта Пятигорска</div>
+          <button id="close-map" class="close-btn">✕</button>
+        </div>
+        <div class="map-visual" id="map-visual">
+          <svg class="map-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path d="M56 74 L34 52 L24 26 M56 74 L78 44 L74 18 M34 52 L78 44" stroke="rgba(251,191,36,0.35)" stroke-width="1" stroke-dasharray="2 2" fill="none" />
+          </svg>
+        </div>
+        <div id="map-list" class="map-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

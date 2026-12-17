@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>PULSE — Концепт Telegram Mini App (Знакомства)</title>
+  <style>
+    :root {
+      --bg: #070A12;
+      --surface: #0E1424;
+      --surface-2: #131B2E;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --blue: #2563EB;
+      --blue-bright: #3B82F6;
+      --cyan: #38BDF8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, sans-serif;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input { font-family: inherit; color: inherit; }
+    button { border: none; background: none; cursor: pointer; }
+    .hidden { display: none !important; }
+
+    /* Шапка презентации */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(7, 10, 18, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .top-bar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: #0B101D;
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      box-shadow: 0 0 22px rgba(37, 99, 235, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge-blue {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 99px;
+      background: rgba(37, 99, 235, 0.18);
+      color: #60A5FA;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .mode-switch {
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .mode-btn {
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      transition: all 0.18s ease;
+    }
+    .mode-btn.active {
+      background: var(--blue);
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+    }
+
+    /* Основной контейнер */
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 24px 20px 44px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Плашки палитры */
+    .palette-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+    @media (max-width: 900px) {
+      .palette-row { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .container { padding: 14px 12px 36px; gap: 18px; }
+      .palette-row { grid-template-columns: 1fr 1fr; order: 2; margin-bottom: 0; }
+      #viewInteractive { order: 1; }
+      #viewAll { order: 1; }
+    }
+    .swatch-card {
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .swatch-dot {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      flex-shrink: 0;
+    }
+    .swatch-name { font-size: 12.5px; font-weight: 700; }
+    .swatch-code { font-size: 11.5px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px; }
+
+    /* Интерактивный макет: 2 колонки */
+    .interactive-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .interactive-grid {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+    }
+
+    /* Инфо-блоки справа */
+    .info-col { width: 100%; display: flex; flex-direction: column; gap: 16px; }
+    .panel {
+      padding: 20px;
+      border-radius: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .panel-title { font-size: 15px; font-weight: 700; }
+    .tips-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 600px) { .tips-grid { grid-template-columns: 1fr; } }
+    .tip-box {
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: rgba(7, 10, 18, 0.7);
+      border: 1px solid var(--border);
+    }
+    .tip-box h4 { font-size: 12.5px; font-weight: 700; margin-bottom: 5px; }
+    .tip-box p { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+    .jump-row {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .jump-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 10px; }
+    .jump-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .jump-btn {
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(7, 10, 18, 0.8);
+      border: 1px solid var(--border);
+      color: var(--text);
+      transition: all 0.16s ease;
+    }
+    .jump-btn:hover { border-color: var(--blue-bright); color: #93C5FD; }
+    .jump-btn.accent {
+      background: rgba(37, 99, 235, 0.18);
+      border-color: rgba(59, 130, 246, 0.45);
+      color: #93C5FD;
+    }
+
+    .color-list { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+    .color-list li { display: flex; align-items: flex-start; gap: 10px; }
+    .color-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+    .color-list b { color: var(--text); }
+
+    /* Корпус телефона */
+    .phone-frame {
+      width: 344px;
+      max-width: 100%;
+      height: 704px;
+      border-radius: 44px;
+      background: #05070D;
+      border: 6px solid #161D2F;
+      box-shadow:
+        0 28px 65px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(59, 130, 246, 0.25),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      color: #FFFFFF;
+      user-select: none;
+    }
+    .phone-frame.mini {
+      width: 286px;
+      height: 590px;
+      border-radius: 38px;
+      border-width: 5px;
+    }
+
+    .status-bar {
+      padding: 12px 20px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.9);
+      background: #05070D;
+      z-index: 30;
+    }
+    .notch {
+      width: 92px;
+      height: 20px;
+      border-radius: 99px;
+      background: #000000;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .battery {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: rgba(255, 255, 255, 0.8);
+    }
+    .battery-shell {
+      width: 20px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      padding: 1px;
+    }
+    .battery-fill { width: 14px; height: 100%; background: #FFFFFF; border-radius: 1px; }
+
+    .tma-bar {
+      padding: 0 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      background: #05070D;
+      z-index: 30;
+    }
+    .tma-pill {
+      padding: 5px 11px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.88);
+    }
+    .tma-pill:hover { background: rgba(255, 255, 255, 0.14); }
+    .tma-brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+    }
+    .tma-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #3B82F6;
+      box-shadow: 0 0 8px #3B82F6;
+    }
+    .tma-icon-btn {
+      width: 29px;
+      height: 29px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .phone-body {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: #05070D;
+    }
+    .tab-pane {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .scroll-y {
+      overflow-y: auto;
+    }
+    .scroll-y::-webkit-scrollbar { width: 3px; }
+    .scroll-y::-webkit-scrollbar-thumb { background: rgba(59, 130, 246, 0.35); border-radius: 99px; }
+
+    /* Лента свайпов */
+    .discover-wrap {
+      padding: 10px 12px 8px;
+    }
+    .card-stack {
+      position: relative;
+      flex: 1;
+      width: 100%;
+    }
+    .swipe-card {
+      position: absolute;
+      inset: 0;
+      border-radius: 26px;
+      overflow: hidden;
+      background: #0B101D;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+      touch-action: none;
+      cursor: grab;
+      will-change: transform;
+    }
+    .swipe-card:active { cursor: grabbing; }
+    .swipe-card.animating {
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+
+    .photo-bars {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+      z-index: 20;
+    }
+    .photo-bar {
+      flex: 1;
+      height: 3px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.3);
+    }
+    .photo-bar.active {
+      background: #FFFFFF;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+    }
+    .tap-left { position: absolute; top: 0; left: 0; width: 50%; height: 72%; z-index: 12; }
+    .tap-right { position: absolute; top: 0; right: 0; width: 50%; height: 72%; z-index: 12; }
+
+    .stamp {
+      position: absolute;
+      top: 56px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 22px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 25;
+      backdrop-filter: blur(6px);
+    }
+    .stamp-like {
+      left: 18px;
+      color: #60A5FA;
+      border: 3px solid #3B82F6;
+      background: rgba(15, 23, 42, 0.58);
+      transform: rotate(-14deg);
+      box-shadow: 0 0 24px rgba(59, 130, 246, 0.45);
+    }
+    .stamp-nope {
+      right: 18px;
+      color: #FFFFFF;
+      border: 3px solid rgba(255, 255, 255, 0.88);
+      background: rgba(5, 7, 13, 0.65);
+      transform: rotate(14deg);
+    }
+    .stamp-super {
+      left: 50%;
+      top: auto;
+      bottom: 138px;
+      transform: translateX(-50%) rotate(-4deg);
+      color: #FFFFFF;
+      border: 3px solid #38BDF8;
+      background: rgba(37, 99, 235, 0.8);
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.65);
+    }
+
+    .card-footer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 16px;
+      z-index: 20;
+    }
+    .card-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-name {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.05;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .card-meta {
+      margin-top: 5px;
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.82);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .online-pill {
+      color: #93C5FD;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .online-dot { width: 6px; height: 6px; border-radius: 50%; background: #38BDF8; }
+    .info-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+    .info-circle:hover { background: rgba(255, 255, 255, 0.28); }
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+    }
+    .card-tag {
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(6px);
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+
+    /* Панель 5 кнопок Tinder */
+    .actions-row {
+      padding-top: 12px;
+      padding-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 20;
+    }
+    .action-btn {
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .action-btn:hover { transform: scale(1.07); }
+    .action-btn:active { transform: scale(0.92); }
+    .btn-sm { width: 40px; height: 40px; background: #0D1322; border: 1px solid rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.82); }
+    .btn-boost { border-color: rgba(59, 130, 246, 0.42); color: #60A5FA; }
+    .btn-nope { width: 56px; height: 56px; background: #0D1322; border: 2px solid rgba(255, 255, 255, 0.28); color: #FFFFFF; }
+    .btn-super { width: 44px; height: 44px; background: #0B1733; border: 1px solid rgba(56, 189, 248, 0.65); color: #38BDF8; box-shadow: 0 0 18px rgba(56, 189, 248, 0.3); }
+    .btn-like { width: 56px; height: 56px; background: linear-gradient(135deg, #3B82F6, #1D4ED8); border: 1px solid rgba(147, 197, 253, 0.35); color: #FFFFFF; box-shadow: 0 0 26px rgba(37, 99, 235, 0.65); }
+
+    /* Вкладка Лайки */
+    .pane-pad { padding: 14px 16px 12px; }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .sec-title { font-size: 16px; font-weight: 800; }
+    .sec-sub { font-size: 11px; color: rgba(255, 255, 255, 0.55); margin-top: 2px; }
+    .plus-banner {
+      padding: 12px;
+      border-radius: 16px;
+      background: linear-gradient(95deg, #1D4ED8, #2563EB, #0284C7);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .plus-btn {
+      padding: 7px 12px;
+      border-radius: 11px;
+      background: #FFFFFF;
+      color: #05070D;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .likes-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .like-card {
+      position: relative;
+      height: 176px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #0B101D;
+      cursor: pointer;
+    }
+    .like-card-bg { position: absolute; inset: 0; transition: filter 0.3s ease, transform 0.3s ease; }
+    .like-card-bg.blurred { filter: blur(11px); transform: scale(1.12); }
+    .like-card-info { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 5; }
+    .like-heart-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(37, 99, 235, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+    }
+
+    /* Вкладка Чаты */
+    .small-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #60A5FA;
+      margin-bottom: 8px;
+    }
+    .matches-row { display: flex; gap: 12px; padding-bottom: 12px; overflow-x: auto; }
+    .match-chip { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; }
+    .match-ring {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      padding: 2px;
+      background: linear-gradient(135deg, #2563EB, #38BDF8);
+    }
+    .match-ring-in { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; border: 2px solid #05070D; }
+    .dialogs-list { display: flex; flex-direction: column; gap: 8px; }
+    .dialog-item {
+      padding: 10px;
+      border-radius: 16px;
+      background: #0B101D;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+    }
+    .dialog-item:hover { background: #10182C; }
+    .dialog-av { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; border: 1px solid rgba(59, 130, 246, 0.45); flex-shrink: 0; }
+    .dialog-main { flex: 1; min-width: 0; }
+    .dialog-top { display: flex; justify-content: space-between; align-items: center; }
+    .dialog-msg { font-size: 11.5px; color: rgba(255, 255, 255, 0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .unread-dot {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: #2563EB;
+      font-size: 9.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Комната чата */
+    .chat-header {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: #090E1A;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg-row { display: flex; }
+    .msg-row.me { justify-content: flex-end; }
+    .msg-bubble {
+      max-width: 78%;
+      padding: 9px 13px;
+      border-radius: 16px;
+      font-size: 12px;
+      line-height: 1.38;
+    }
+    .msg-bubble.her {
+      background: #121A2E;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom-left-radius: 4px;
+    }
+    .msg-bubble.me {
+      background: linear-gradient(135deg, #2563EB, #1D4ED8);
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+    .msg-time { font-size: 9px; color: rgba(255, 255, 255, 0.55); text-align: right; margin-top: 3px; }
+    .chat-form {
+      padding: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: #090E1A;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .chat-input {
+      flex: 1;
+      background: #11192C;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+      padding: 8px 14px;
+      font-size: 12px;
+      outline: none;
+    }
+    .chat-input:focus { border-color: #3B82F6; }
+    .chat-send {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #2563EB;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Профиль */
+    .profile-top { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 16px; }
+    .my-ring {
+      position: relative;
+      width: 94px;
+      height: 94px;
+      border-radius: 50%;
+      padding: 3px;
+      background: linear-gradient(135deg, #2563EB, #38BDF8, #FFFFFF);
+    }
+    .my-ring-in { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: #0D1322; }
+    .pct-badge {
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 2px 9px;
+      border-radius: 99px;
+      background: #2563EB;
+      border: 2px solid #05070D;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .stat-box {
+      padding: 10px;
+      border-radius: 15px;
+      background: #0C1220;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: center;
+    }
+    .stat-box.hi { border-color: rgba(59, 130, 246, 0.35); }
+    .stat-num { font-size: 15px; font-weight: 800; }
+    .stat-lbl { font-size: 10px; color: rgba(255, 255, 255, 0.5); margin-top: 2px; }
+    .filter-card {
+      padding: 14px;
+      border-radius: 16px;
+      background: #0C1220;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      margin-bottom: 14px;
+    }
+    input[type="range"].tma-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 99px;
+      background: #1E293B;
+      outline: none;
+      margin-top: 6px;
+    }
+    input[type="range"].tma-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 3px solid #2563EB;
+      box-shadow: 0 0 10px rgba(37, 99, 235, 0.7);
+      cursor: pointer;
+    }
+    .toggle-track {
+      width: 40px;
+      height: 22px;
+      border-radius: 99px;
+      background: #1E293B;
+      padding: 2px;
+      transition: background 0.2s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .toggle-track.on { background: #2563EB; }
+    .toggle-thumb { width: 18px; height: 18px; border-radius: 50%; background: #FFFFFF; transition: transform 0.2s ease; }
+    .toggle-track.on .toggle-thumb { transform: translateX(18px); }
+    .white-cta {
+      width: 100%;
+      padding: 11px;
+      border-radius: 15px;
+      background: #FFFFFF;
+      color: #05070D;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    /* Оверлеи (Детальная анкета и Мэтч) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      background: #05070D;
+      display: flex;
+      flex-direction: column;
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .match-overlay {
+      z-index: 45;
+      background: rgba(5, 7, 13, 0.96);
+      backdrop-filter: blur(16px);
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .match-glow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 38%, rgba(37, 99, 235, 0.45), transparent 62%);
+    }
+    .match-avs { display: flex; align-items: center; justify-content: center; margin: 26px 0; position: relative; }
+    .match-av { width: 92px; height: 92px; border-radius: 50%; padding: 4px; }
+    .match-heart {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #38BDF8, #2563EB);
+      border: 2px solid #05070D;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      animation: pulseBlue 2.1s infinite;
+    }
+    .blue-cta {
+      width: 100%;
+      padding: 12px;
+      border-radius: 15px;
+      background: linear-gradient(90deg, #2563EB, #3B82F6);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 8px 26px rgba(37, 99, 235, 0.5);
+    }
+    .ghost-cta {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Нижняя навигация */
+    .bottom-nav {
+      padding: 8px 12px 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: #070B14;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      z-index: 30;
+    }
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: rgba(255, 255, 255, 0.45);
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .nav-btn.active { color: #3B82F6; }
+    .nav-ico { position: relative; }
+    .nav-badge {
+      position: absolute;
+      top: -4px;
+      right: -8px;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 3px;
+      border-radius: 99px;
+      background: #2563EB;
+      color: #FFFFFF;
+      font-size: 9px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-badge.cyan { background: #38BDF8; color: #05070D; }
+
+    .home-bar {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 112px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.28);
+      z-index: 40;
+    }
+
+    .toast {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      padding: 7px 14px;
+      border-radius: 99px;
+      background: rgba(17, 25, 44, 0.96);
+      border: 1px solid rgba(59, 130, 246, 0.5);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Режим всех 5 экранов */
+    .showcase-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .showcase-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 24px;
+    }
+    .showcase-item { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .showcase-cap { text-align: center; }
+    .showcase-cap b { display: block; font-size: 13px; }
+    .showcase-cap span { font-size: 12px; color: var(--muted); }
+
+    @keyframes pulseBlue {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.55); }
+      50% { box-shadow: 0 0 0 12px rgba(59, 130, 246, 0); }
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 21s-6.8-4.4-9.1-8.5C1.1 9.3 2.5 5 6.3 4.2c2.1-.4 4.1.5 5.7 2.2 1.6-1.7 3.6-2.6 5.7-2.2 3.8.8 5.2 5.1 3.4 8.3C18.8 16.6 12 21 12 21z" fill="url(#lg)"/>
+            <defs><linearGradient id="lg" x1="3" y1="4" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#60A5FA"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">
+            <span>PULSE — Концепт Telegram Mini App</span>
+            <span class="badge-blue">Tinder-стиль</span>
+          </div>
+          <div class="brand-sub">Чёрный #05070D · Синий #2563EB · Белый #FFFFFF</div>
+        </div>
+      </div>
+
+      <div class="mode-switch">
+        <button id="modeInteractiveBtn" class="mode-btn active" onclick="setViewMode('interactive')">Потыкать прототип</button>
+        <button id="modeAllBtn" class="mode-btn" onclick="setViewMode('all')">Все 5 экранов сразу</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="palette-row">
+      <div class="swatch-card">
+        <div class="swatch-dot" style="background:#05070D;border:1px solid rgba(255,255,255,0.18)"></div>
+        <div><div class="swatch-name">Обсидиан (Фон)</div><div class="swatch-code">#05070D / #0D1322</div></div>
+      </div>
+      <div class="swatch-card">
+        <div class="swatch-dot" style="background:linear-gradient(135deg,#38BDF8,#2563EB);box-shadow:0 0 16px rgba(37,99,235,0.45)"></div>
+        <div><div class="swatch-name">Электрик-синий (Акцент)</div><div class="swatch-code">#2563EB → #38BDF8</div></div>
+      </div>
+      <div class="swatch-card">
+        <div class="swatch-dot" style="background:#FFFFFF"></div>
+        <div><div class="swatch-name">Чистый белый (Контраст)</div><div class="swatch-code">#FFFFFF / 65%</div></div>
+      </div>
+      <div class="swatch-card" style="justify-content:space-between">
+        <div><div class="swatch-name">Telegram Mini App</div><div class="swatch-code">Свайпы · Вход 1 клик · ★</div></div>
+        <span class="badge-blue">TMA 2.0</span>
+      </div>
+    </section>
+
+    <!-- РЕЖИМ 1: ИНТЕРАКТИВ -->
+    <section id="viewInteractive" class="interactive-grid">
+      <div class="phone-frame">
+        <div class="status-bar">
+          <span>12:40</span>
+          <div class="notch"></div>
+          <div class="battery"><span>5G</span><div class="battery-shell"><div class="battery-fill"></div></div></div>
+        </div>
+
+        <div class="tma-bar">
+          <button class="tma-pill" onclick="showToast('В ТГ сворачивает Mini App')">Закрыть</button>
+          <div class="tma-brand"><span class="tma-dot"></span><span>PULSE</span></div>
+          <button class="tma-icon-btn" onclick="openTab('profile')" title="Фильтры">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="#05070D"/>
+              <line x1="4" y1="12" x2="20" y2="12"/><circle cx="16" cy="12" r="2" fill="#05070D"/>
+              <line x1="4" y1="18" x2="20" y2="18"/><circle cx="11" cy="18" r="2" fill="#05070D"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="phone-body">
+          <!-- Лента -->
+          <div id="tab-discover" class="tab-pane discover-wrap">
+            <div id="cardStack" class="card-stack"></div>
+            <div class="actions-row">
+              <button class="action-btn btn-sm" onclick="rewindCard()" title="Вернуть">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              </button>
+              <button class="action-btn btn-nope" onclick="triggerSwipe('left')" title="Пропустить">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+              <button class="action-btn btn-super" onclick="triggerSwipe('up')" title="Суперлайк">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7L12 2z"/></svg>
+              </button>
+              <button class="action-btn btn-like" onclick="triggerSwipe('right')" title="Лайк">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-6.8-4.4-9.1-8.5C1.1 9.3 2.5 5 6.3 4.2c2.1-.4 4.1.5 5.7 2.2 1.6-1.7 3.6-2.6 5.7-2.2 3.8.8 5.2 5.1 3.4 8.3C18.8 16.6 12 21 12 21z"/></svg>
+              </button>
+              <button class="action-btn btn-sm btn-boost" onclick="showToast('Буст анкеты на 30 мин (Telegram Stars)')" title="Буст">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Лайки -->
+          <div id="tab-likes" class="tab-pane pane-pad scroll-y hidden">
+            <div class="sec-head">
+              <div><div class="sec-title">Симпатии</div><div class="sec-sub">4 человека уже лайкнули тебя</div></div>
+              <span class="badge-blue">4 новых</span>
+            </div>
+            <div class="plus-banner">
+              <div>
+                <div style="font-size:12px;font-weight:800">Открыть все симпатии</div>
+                <div style="font-size:10px;opacity:0.85;margin-top:2px">PULSE+ · 150 ★ или СБП</div>
+              </div>
+              <button id="revealBtn" class="plus-btn" onclick="toggleLikesReveal()">Показать</button>
+            </div>
+            <div id="likesGrid" class="likes-grid"></div>
+          </div>
+
+          <!-- Чаты -->
+          <div id="tab-chats" class="tab-pane hidden">
+            <div id="chatListView" class="tab-pane pane-pad scroll-y">
+              <div class="small-label">Новые пары</div>
+              <div id="newMatchesRow" class="matches-row"></div>
+              <div class="small-label" style="color:rgba(255,255,255,0.5);margin-top:6px">Сообщения</div>
+              <div id="dialogsList" class="dialogs-list"></div>
+            </div>
+
+            <div id="chatRoomView" class="tab-pane hidden">
+              <div class="chat-header">
+                <div style="display:flex;align-items:center;gap:9px">
+                  <button class="tma-icon-btn" onclick="closeChatRoom()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+                  </button>
+                  <div id="chatRoomAvatar" style="width:32px;height:32px;border-radius:50%;overflow:hidden;border:1px solid #60A5FA"></div>
+                  <div>
+                    <div id="chatRoomName" style="font-size:13px;font-weight:700">Алина, 23</div>
+                    <div style="font-size:10px;color:#60A5FA">● в сети</div>
+                  </div>
+                </div>
+                <button class="badge-blue" onclick="showToast('Переход в личку Telegram')">В Telegram ↗</button>
+              </div>
+              <div id="chatMessages" class="chat-messages scroll-y"></div>
+              <form class="chat-form" onsubmit="sendChatMessage(event)">
+                <input id="chatInput" class="chat-input" type="text" placeholder="Написать сообщение..." />
+                <button type="submit" class="chat-send">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Профиль -->
+          <div id="tab-profile" class="tab-pane pane-pad scroll-y hidden">
+            <div class="profile-top">
+              <div class="my-ring">
+                <div id="myAvatarHolder" class="my-ring-in"></div>
+                <span class="pct-badge">85%</span>
+              </div>
+              <div style="margin-top:12px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:6px">
+                <span>Влад, 26</span>
+                <svg width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2563EB"/><path d="M8.5 12.2l2.3 2.3 4.7-4.8" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+              </div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:2px">Москва · Вход через Telegram</div>
+            </div>
+
+            <div class="stats-row">
+              <div class="stat-box"><div id="statLikes" class="stat-num">14</div><div class="stat-lbl">Лайков</div></div>
+              <div class="stat-box hi"><div id="statMatches" class="stat-num" style="color:#60A5FA">3</div><div class="stat-lbl">Мэтчей</div></div>
+              <div class="stat-box"><div class="stat-num">2 ★</div><div class="stat-lbl">Суперлайка</div></div>
+            </div>
+
+            <div class="filter-card">
+              <div class="small-label" style="margin:0">Фильтры ленты</div>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:12px">
+                  <span style="color:rgba(255,255,255,0.75)">Дистанция</span>
+                  <b><span id="distVal">15</span> км</b>
+                </div>
+                <input type="range" min="2" max="100" value="15" class="tma-range" oninput="document.getElementById('distVal').textContent=this.value" />
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:12px">
+                  <span style="color:rgba(255,255,255,0.75)">Возраст</span>
+                  <b>18 – <span id="ageVal">28</span></b>
+                </div>
+                <input type="range" min="20" max="45" value="28" class="tma-range" oninput="document.getElementById('ageVal').textContent=this.value" />
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+                <div>
+                  <div style="font-size:12px;font-weight:600">Уведомления в боте</div>
+                  <div style="font-size:10px;color:rgba(255,255,255,0.45)">Пуш о мэтчах и лайках</div>
+                </div>
+                <div class="toggle-track on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div>
+              </div>
+            </div>
+
+            <button class="white-cta" onclick="showToast('Редактор фото и интересов')">Редактировать анкету</button>
+          </div>
+
+          <!-- Детальная анкета -->
+          <div id="detailOverlay" class="overlay hidden">
+            <div class="scroll-y" style="flex:1;position:relative">
+              <div id="detailPhoto" style="height:285px;position:relative"></div>
+              <button onclick="closeDetail()" style="position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;color:#fff">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div id="detailBody" style="padding:18px;margin-top:-20px;position:relative;border-radius:24px 24px 0 0;background:#05070D;border-top:1px solid rgba(255,255,255,0.1);display:flex;flex-direction:column;gap:14px"></div>
+            </div>
+            <div style="padding:12px;border-top:1px solid rgba(255,255,255,0.1);background:#080C16;display:flex;justify-content:center;gap:16px">
+              <button class="action-btn btn-nope" style="width:48px;height:48px" onclick="closeDetail();triggerSwipe('left')">✕</button>
+              <button class="action-btn btn-super" style="width:44px;height:44px" onclick="closeDetail();triggerSwipe('up')">★</button>
+              <button class="action-btn btn-like" style="width:48px;height:48px" onclick="closeDetail();triggerSwipe('right')">♥</button>
+            </div>
+          </div>
+
+          <!-- Экран Мэтча -->
+          <div id="matchOverlay" class="overlay match-overlay hidden">
+            <div class="match-glow"></div>
+            <div style="position:relative;z-index:5;width:100%;display:flex;flex-direction:column;align-items:center">
+              <span class="badge-blue" style="text-transform:uppercase;letter-spacing:0.12em;margin-bottom:10px">Взаимная симпатия</span>
+              <div style="font-size:30px;font-weight:900;letter-spacing:-0.02em">IT’S A MATCH!</div>
+              <div id="matchSubtitle" style="font-size:12px;color:rgba(255,255,255,0.72);margin-top:6px">Вы с Алиной понравились друг другу</div>
+              <div class="match-avs">
+                <div class="match-av" style="background:#FFFFFF;margin-right:-14px;z-index:2"><div id="matchAvatarMe" style="width:100%;height:100%;border-radius:50%;overflow:hidden"></div></div>
+                <div class="match-heart">♥</div>
+                <div class="match-av" style="background:linear-gradient(135deg,#2563EB,#38BDF8);margin-left:-14px;z-index:2"><div id="matchAvatarHer" style="width:100%;height:100%;border-radius:50%;overflow:hidden"></div></div>
+              </div>
+              <button class="blue-cta" onclick="goToMatchedChat()">Написать сообщение</button>
+              <button class="ghost-cta" onclick="closeMatchOverlay()">Продолжить свайпать</button>
+            </div>
+          </div>
+
+          <div id="phoneToast" class="toast hidden"></div>
+        </div>
+
+        <nav class="bottom-nav">
+          <button class="nav-btn active" data-tab="discover" onclick="openTab('discover')">
+            <div class="nav-ico"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2.2c.3 3.2-1.8 5.2-3.4 6.7-1.4 1.3-2.6 2.5-2.6 4.6 0 2.5 2 4.5 4.5 4.5s4.5-2 4.5-4.5c0-1.6-.8-3.1-1.6-4.2 2.4 1 4.6 3.5 4.6 6.7 0 4.1-3.4 7-7.5 7S4.5 20.1 4.5 16c0-4.2 3.1-7.4 5.5-9.7 1.3-1.2 2.7-2.5 3.5-4.1z"/></svg></div>
+            <span>Лента</span>
+          </button>
+          <button class="nav-btn" data-tab="likes" onclick="openTab('likes')">
+            <div class="nav-ico"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7L12 2z"/></svg><span class="nav-badge">4</span></div>
+            <span>Лайки</span>
+          </button>
+          <button class="nav-btn" data-tab="chats" onclick="openTab('chats')">
+            <div class="nav-ico"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg><span class="nav-badge cyan">2</span></div>
+            <span>Чаты</span>
+          </button>
+          <button class="nav-btn" data-tab="profile" onclick="openTab('profile')">
+            <div class="nav-ico"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg></div>
+            <span>Профиль</span>
+          </button>
+        </nav>
+
+        <div class="home-bar"></div>
+      </div>
+
+      <div class="info-col">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Что можно потыкать в прототипе</h2>
+            <span class="badge-blue">Интерактивно</span>
+          </div>
+          <div class="tips-grid">
+            <div class="tip-box">
+              <h4>1. Живые свайпы</h4>
+              <p>Тяни карточку пальцем или мышкой влево, вправо или вверх (суперлайк) — сработает наклон и штампы LIKE / NOPE / SUPER.</p>
+            </div>
+            <div class="tip-box">
+              <h4>2. Фото в анкете</h4>
+              <p>Кликай по левой или правой части карточки, чтобы листать 3 фото (индикаторы сверху как в Tinder).</p>
+            </div>
+            <div class="tip-box">
+              <h4>3. Анкета и Мэтч</h4>
+              <p>Жми кнопку ( i ) на карточке для полного профиля. Лайкни первую или третью анкету — вылетит экран IT’S A MATCH!</p>
+            </div>
+            <div class="tip-box">
+              <h4>4. Лайки, Чат, Фильтры</h4>
+              <p>Переключай вкладки снизу: сними размытие в симпатиях, напиши сообщение в чате, подвигай ползунки фильтров.</p>
+            </div>
+          </div>
+
+          <div class="jump-row">
+            <div class="jump-label">Быстрый переход к экрану:</div>
+            <div class="jump-btns">
+              <button class="jump-btn" onclick="openTab('discover')">Лента свайпов</button>
+              <button class="jump-btn" onclick="openDetailCurrent()">Полная анкета</button>
+              <button class="jump-btn accent" onclick="demoMatchScreen()">Экран Мэтча</button>
+              <button class="jump-btn" onclick="openTab('likes')">Кто лайкнул</button>
+              <button class="jump-btn" onclick="openTab('chats');openChatRoom('alina')">Открытый чат</button>
+              <button class="jump-btn" onclick="openTab('profile')">Профиль</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title" style="margin-bottom:12px">Баланс цветов (чёрный / синий / белый)</h3>
+          <ul class="color-list">
+            <li><span class="color-dot" style="background:#05070D;border:1px solid rgba(255,255,255,0.35)"></span><span><b>Чёрный (80%)</b> — фон, шапка, навигация и карточки. Не отвлекает от реальных фотографий.</span></li>
+            <li><span class="color-dot" style="background:#2563EB;box-shadow:0 0 8px #2563EB"></span><span><b>Синий (15%)</b> — главные действия: лайк, суперлайк, верификация, онлайн, исходящие сообщения и экран мэтча.</span></li>
+            <li><span class="color-dot" style="background:#FFFFFF"></span><span><b>Белый (5%)</b> — типографика, имена и контрастные кнопки действий.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- РЕЖИМ 2: ВСЕ 5 ЭКРАНОВ -->
+    <section id="viewAll" class="hidden">
+      <div class="showcase-head">
+        <div>
+          <h2 class="panel-title">Все 5 ключевых экранов приложения</h2>
+          <p class="brand-sub">Чёрно-сине-белый дизайн в стиле Tinder под полноэкранный Telegram Mini App</p>
+        </div>
+        <button class="mode-btn active" onclick="setViewMode('interactive')">Перейти в живой прототип →</button>
+      </div>
+      <div id="showcaseGrid" class="showcase-grid"></div>
+    </section>
+
+  </main>
+
+  <script>
+    function makePortraitSvg(cfg) {
+      const { id, bg1, bg2, glow, hair, accent, label } = cfg;
+      return `
+        <svg viewBox="0 0 360 520" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;object-fit:cover;display:block">
+          <defs>
+            <linearGradient id="bg-${id}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${bg1}"/><stop offset="55%" stop-color="${bg2}"/><stop offset="100%" stop-color="#04060B"/>
+            </linearGradient>
+            <radialGradient id="glow-${id}" cx="65%" cy="28%" r="55%">
+              <stop offset="0%" stop-color="${glow}" stop-opacity="0.72"/><stop offset="60%" stop-color="${accent}" stop-opacity="0.18"/><stop offset="100%" stop-color="#05070D" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="sil-${id}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${hair}"/><stop offset="100%" stop-color="#060A14"/>
+            </linearGradient>
+            <linearGradient id="fade-${id}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#05070D" stop-opacity="0"/><stop offset="55%" stop-color="#05070D" stop-opacity="0.15"/><stop offset="82%" stop-color="#05070D" stop-opacity="0.88"/><stop offset="100%" stop-color="#05070D" stop-opacity="0.98"/>
+            </linearGradient>
+          </defs>
+          <rect width="360" height="520" fill="url(#bg-${id})"/>
+          <rect width="360" height="520" fill="url(#glow-${id})"/>
+          <circle cx="62" cy="96" r="34" fill="${glow}" opacity="0.16"/>
+          <circle cx="305" cy="138" r="46" fill="${accent}" opacity="0.22"/>
+          <circle cx="272" cy="76" r="14" fill="#FFFFFF" opacity="0.22"/>
+          <circle cx="88" cy="186" r="18" fill="#60A5FA" opacity="0.18"/>
+          <g transform="translate(180, 260)">
+            <ellipse cx="0" cy="-46" rx="76" ry="92" fill="${glow}" opacity="0.22"/>
+            <path d="M-118 220 C-112 108, -72 68, -32 56 L32 56 C72 68, 112 108, 118 220 Z" fill="url(#sil-${id})" stroke="rgba(147,197,253,0.35)" stroke-width="1.5"/>
+            <rect x="-20" y="16" width="40" height="48" rx="18" fill="#172036"/>
+            <ellipse cx="0" cy="-42" rx="54" ry="68" fill="#1A243C" stroke="rgba(255,255,255,0.22)" stroke-width="1.4"/>
+            <path d="M22 -84 C44 -64, 48 -24, 34 6" stroke="#93C5FD" stroke-width="3.2" stroke-linecap="round" fill="none" opacity="0.65"/>
+            <path d="M-56 -36 C-62 -106, -18 -124, 10 -120 C48 -114, 62 -82, 56 -32 C46 -68, 22 -84, -8 -80 C-34 -76, -46 -58, -56 -36 Z" fill="#0B1120"/>
+          </g>
+          <g transform="translate(16, 46)">
+            <rect x="0" y="0" width="${Math.max(110, label.length * 7.2 + 24)}" height="24" rx="12" fill="rgba(5,7,13,0.52)" stroke="rgba(255,255,255,0.16)"/>
+            <circle cx="12" cy="12" r="3.5" fill="${glow}"/>
+            <text x="22" y="16" fill="#FFFFFF" font-size="10.5" font-weight="600" font-family="system-ui, sans-serif">${label}</text>
+          </g>
+          <rect width="360" height="520" fill="url(#fade-${id})"/>
+        </svg>`;
+    }
+
+    function makeAvatarSvg(bg1, bg2, initials) {
+      return `
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block">
+          <defs><linearGradient id="av-${initials}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
+          <rect width="100" height="100" fill="url(#av-${initials})"/>
+          <circle cx="50" cy="39" r="18" fill="rgba(255,255,255,0.2)"/>
+          <path d="M20 92 C24 68, 36 60, 50 60 C64 60, 76 68, 80 92 Z" fill="rgba(255,255,255,0.2)"/>
+          <text x="50" y="57" text-anchor="middle" fill="#FFFFFF" font-size="24" font-weight="800" font-family="system-ui, sans-serif">${initials}</text>
+        </svg>`;
+    }
+
+    const PROFILES = [
+      {
+        id: 'alina', name: 'Алина', age: 23, verified: true, distance: '2 км от тебя', online: true,
+        goal: 'Серьёзные отношения', job: 'Арт-директор · Дизайн',
+        bio: 'Обожаю ночную Москву, винил, кофе на Патриках и спонтанные поездки на выходные. Если умеешь готовить пасту — уже +100 очков.',
+        tags: ['Дизайн', 'Ночной город', 'Кофе', 'Путешествия', 'Винил'], willMatch: true,
+        avatar: makeAvatarSvg('#2563EB', '#0F172A', 'АЛ'),
+        photos: [
+          { id: 'a1', bg1: '#0C1B3A', bg2: '#1E3A8A', glow: '#38BDF8', accent: '#2563EB', hair: '#0F172A', label: 'Патрики · Вечер' },
+          { id: 'a2', bg1: '#091124', bg2: '#1D4ED8', glow: '#60A5FA', accent: '#0EA5E9', hair: '#111827', label: 'Выставка в ГЭС-2' },
+          { id: 'a3', bg1: '#060A16', bg2: '#172554', glow: '#93C5FD', accent: '#3B82F6', hair: '#0B1120', label: 'Концерт · Винил' }
+        ]
+      },
+      {
+        id: 'sofia', name: 'София', age: 25, verified: true, distance: '5 км от тебя', online: true,
+        goal: 'Общение и свидания', job: 'Продюсер съёмок',
+        bio: 'Снимаю клипы, катаюсь на сноуборде и ищу человека с чувством юмора, с которым нескучно молчать в машине под дождём.',
+        tags: ['Кино', 'Сноуборд', 'Авто', 'Фотография', 'Спорт'], willMatch: false,
+        avatar: makeAvatarSvg('#0284C7', '#090E1A', 'СФ'),
+        photos: [
+          { id: 's1', bg1: '#08152B', bg2: '#0369A1', glow: '#7DD3FC', accent: '#2563EB', hair: '#0F172A', label: 'Студия · Бэкстейдж' },
+          { id: 's2', bg1: '#050B18', bg2: '#1E40AF', glow: '#38BDF8', accent: '#1D4ED8', hair: '#0B1324', label: 'Роза Хутор' },
+          { id: 's3', bg1: '#0A1022', bg2: '#1E3A8A', glow: '#60A5FA', accent: '#3B82F6', hair: '#090D18', label: 'Ночной драйв' }
+        ]
+      },
+      {
+        id: 'lera', name: 'Лера', age: 22, verified: true, distance: '3 км от тебя', online: false,
+        goal: 'Встречи и химия', job: 'Архитектор интерьеров',
+        bio: 'Ценю эстетику, честность и вкусную азиатскую кухню. Свайпай вправо, если любишь гулять по центру до рассвета.',
+        tags: ['Архитектура', 'Рамен', 'Теннис', 'Музыка'], willMatch: true,
+        avatar: makeAvatarSvg('#3B82F6', '#0A1020', 'ЛР'),
+        photos: [
+          { id: 'l1', bg1: '#0B132B', bg2: '#1D4ED8', glow: '#93C5FD', accent: '#2563EB', hair: '#0B1120', label: 'Москва-Сити' },
+          { id: 'l2', bg1: '#070E1F', bg2: '#0E7490', glow: '#38BDF8', accent: '#0284C7', hair: '#0F172A', label: 'Теннисный корт' },
+          { id: 'l3', bg1: '#090F20', bg2: '#1E3A8A', glow: '#60A5FA', accent: '#2563EB', hair: '#0C1222', label: 'Утренний кофе' }
+        ]
+      },
+      {
+        id: 'polina', name: 'Полина', age: 24, verified: false, distance: '7 км от тебя', online: true,
+        goal: 'Серьёзные отношения', job: 'Маркетолог в IT',
+        bio: 'Работаю в диджитале, бегаю по утрам в Парке Горького и коллекционирую красивые кофейни.',
+        tags: ['IT', 'Бег', 'Книги', 'Кофейни'], willMatch: true,
+        avatar: makeAvatarSvg('#1D4ED8', '#050811', 'ПЛ'),
+        photos: [
+          { id: 'p1', bg1: '#071126', bg2: '#2563EB', glow: '#60A5FA', accent: '#38BDF8', hair: '#0B1120', label: 'Парк Горького' },
+          { id: 'p2', bg1: '#09152E', bg2: '#1E3A8A', glow: '#93C5FD', accent: '#2563EB', hair: '#0E172A', label: 'Вечер в баре' },
+          { id: 'p3', bg1: '#050914', bg2: '#172554', glow: '#38BDF8', accent: '#1D4ED8', hair: '#0A0F1D', label: 'Выходные за городом' }
+        ]
+      }
+    ];
+
+    const LIKES_DATA = [
+      { name: 'Мария', age: 23, dist: '1.5 км', photo: { id: 'lk1', bg1: '#0B1936', bg2: '#2563EB', glow: '#60A5FA', accent: '#38BDF8', hair: '#0B1120', label: 'Недавно онлайн' } },
+      { name: 'Даша', age: 24, dist: '4 км', photo: { id: 'lk2', bg1: '#091326', bg2: '#1D4ED8', glow: '#38BDF8', accent: '#2563EB', hair: '#0D1322', label: 'Суперлайк ★' } },
+      { name: 'Кира', age: 22, dist: '3 км', photo: { id: 'lk3', bg1: '#061224', bg2: '#0369A1', glow: '#7DD3FC', accent: '#3B82F6', hair: '#0A101D', label: 'Рядом' } },
+      { name: 'Ника', age: 25, dist: '6 км', photo: { id: 'lk4', bg1: '#0A1022', bg2: '#1E3A8A', glow: '#93C5FD', accent: '#2563EB', hair: '#0B1120', label: '2 общих интереса' } }
+    ];
+
+    const CHATS = {
+      alina: {
+        id: 'alina', name: 'Алина, 23', avatar: makeAvatarSvg('#2563EB', '#0F172A', 'АЛ'), unread: 1, time: '12:34',
+        messages: [
+          { from: 'her', text: 'Привет! Классный профиль, особенно фотка из поездки 🔥', time: '12:31' },
+          { from: 'me', text: 'Привет, Алина! Спасибо, тоже сразу обратил внимание на твой стиль', time: '12:33' },
+          { from: 'her', text: 'Как насчёт кофе на Патриках на выходных?', time: '12:34' }
+        ]
+      },
+      kate: {
+        id: 'kate', name: 'Катя, 24', avatar: makeAvatarSvg('#0284C7', '#080D1A', 'КТ'), unread: 1, time: '11:10',
+        messages: [{ from: 'her', text: 'У нас мэтч! Ты тоже в Москве сейчас?', time: '11:10' }]
+      },
+      vika: {
+        id: 'vika', name: 'Вика, 22', avatar: makeAvatarSvg('#1D4ED8', '#090F1E', 'ВК'), unread: 0, time: 'Вчера',
+        messages: [
+          { from: 'me', text: 'Привет! Как прошла неделя?', time: 'Вчера' },
+          { from: 'her', text: 'Отлично, только вернулась со съёмок)', time: 'Вчера' }
+        ]
+      }
+    };
+
+    let currentIndex = 0, currentPhotoIdx = 0, historyStack = [], likesRevealed = false;
+    let activeChatId = 'alina', lastMatchedProfile = PROFILES[0], matchesCount = 3, likesCount = 14, wasDragging = false, toastTimer = null, showcaseBuilt = false;
+
+    const myAvatarSvg = makeAvatarSvg('#3B82F6', '#0B1224', 'ВЛ');
+    document.getElementById('myAvatarHolder').innerHTML = myAvatarSvg;
+    document.getElementById('matchAvatarMe').innerHTML = myAvatarSvg;
+
+    function setViewMode(mode) {
+      document.getElementById('viewInteractive').classList.toggle('hidden', mode !== 'interactive');
+      document.getElementById('viewAll').classList.toggle('hidden', mode !== 'all');
+      document.getElementById('modeInteractiveBtn').classList.toggle('active', mode === 'interactive');
+      document.getElementById('modeAllBtn').classList.toggle('active', mode === 'all');
+      if (mode === 'all') renderShowcase();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('phoneToast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function openTab(tabName) {
+      ['discover', 'likes', 'chats', 'profile'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      closeDetail();
+      if (tabName === 'chats') { closeChatRoom(); renderChatsList(); }
+      if (tabName === 'likes') renderLikesGrid();
+    }
+
+    function buildCardInner(p, photoIdx, isTop) {
+      const bars = p.photos.map((_, idx) => `<div class="photo-bar ${idx === photoIdx ? 'active' : ''}"></div>`).join('');
+      const tagsHtml = p.tags.slice(0, 3).map(tag => `<span class="card-tag">${tag}</span>`).join('');
+      return `
+        <div style="position:absolute;inset:0">${makePortraitSvg(p.photos[photoIdx])}</div>
+        <div class="photo-bars">${bars}</div>
+        ${isTop ? `<div class="tap-left" onclick="switchPhoto(-1,event)"></div><div class="tap-right" onclick="switchPhoto(1,event)"></div>` : ''}
+        <div class="stamp stamp-like">LIKE</div>
+        <div class="stamp stamp-nope">NOPE</div>
+        <div class="stamp stamp-super">SUPER ★</div>
+        <div class="card-footer">
+          <div class="card-head">
+            <div>
+              <div class="card-name">
+                <span>${p.name}, ${p.age}</span>
+                ${p.verified ? `<svg width="19" height="19" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2563EB"/><path d="M8.5 12.2l2.3 2.3 4.7-4.8" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>` : ''}
+              </div>
+              <div class="card-meta">
+                ${p.online ? `<span class="online-pill"><span class="online-dot"></span>в сети</span><span>·</span>` : ''}
+                <span>${p.distance}</span>
+              </div>
+            </div>
+            ${isTop ? `<button class="info-circle" onclick="openDetailCurrent(event)" title="Подробнее"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 16v-4"/><circle cx="12" cy="8" r="0.8" fill="currentColor"/><circle cx="12" cy="12" r="9.5"/></svg></button>` : ''}
+          </div>
+          <div class="card-tags">${tagsHtml}</div>
+        </div>`;
+    }
+
+    function renderCardStack() {
+      const stack = document.getElementById('cardStack');
+      stack.innerHTML = '';
+      if (currentIndex >= PROFILES.length) {
+        stack.innerHTML = `
+          <div style="height:100%;border-radius:26px;background:#0B101D;border:1px solid rgba(255,255,255,0.1);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:14px">
+            <div style="width:62px;height:62px;border-radius:50%;background:rgba(37,99,235,0.2);border:1px solid rgba(59,130,246,0.45);display:flex;align-items:center;justify-content:center;font-size:26px;color:#60A5FA;animation:pulseBlue 2.1s infinite">♥</div>
+            <div><div style="font-size:16px;font-weight:800">Анкеты закончились</div><div style="font-size:12px;color:rgba(255,255,255,0.55);margin-top:4px">Можно начать колоду заново</div></div>
+            <button class="blue-cta" style="width:auto;padding:10px 22px;border-radius:99px" onclick="resetDeck()">Начать сначала</button>
+          </div>`;
+        return;
+      }
+
+      if (currentIndex + 1 < PROFILES.length) {
+        const backEl = document.createElement('div');
+        backEl.className = 'swipe-card';
+        backEl.style.pointerEvents = 'none';
+        backEl.style.transform = 'scale(0.95) translateY(10px)';
+        backEl.style.opacity = '0.6';
+        backEl.innerHTML = buildCardInner(PROFILES[currentIndex + 1], 0, false);
+        stack.appendChild(backEl);
+      }
+
+      const topEl = document.createElement('div');
+      topEl.id = 'activeCard';
+      topEl.className = 'swipe-card';
+      topEl.innerHTML = buildCardInner(PROFILES[currentIndex], currentPhotoIdx, true);
+      stack.appendChild(topEl);
+      attachDragHandlers(topEl);
+    }
+
+    function switchPhoto(delta, e) {
+      if (wasDragging) return;
+      if (e) e.stopPropagation();
+      const p = PROFILES[currentIndex];
+      if (!p) return;
+      currentPhotoIdx = (currentPhotoIdx + delta + p.photos.length) % p.photos.length;
+      renderCardStack();
+    }
+
+    function attachDragHandlers(card) {
+      let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false;
+      const likeStamp = card.querySelector('.stamp-like');
+      const nopeStamp = card.querySelector('.stamp-nope');
+      const superStamp = card.querySelector('.stamp-super');
+
+      const onDown = (e) => {
+        if (e.target.closest('button')) return;
+        dragging = true; wasDragging = false;
+        const pt = e.touches ? e.touches[0] : e;
+        startX = pt.clientX; startY = pt.clientY; dx = 0; dy = 0;
+        card.classList.remove('animating');
+      };
+      const onMove = (e) => {
+        if (!dragging) return;
+        const pt = e.touches ? e.touches[0] : e;
+        dx = pt.clientX - startX; dy = pt.clientY - startY;
+        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) wasDragging = true;
+        card.style.transform = `translate3d(${dx}px, ${dy}px, 0) rotate(${dx * 0.065}deg)`;
+        likeStamp.style.opacity = Math.min(1, Math.max(0, (dx - 18) / 80));
+        nopeStamp.style.opacity = Math.min(1, Math.max(0, (-dx - 18) / 80));
+        superStamp.style.opacity = Math.abs(dx) < 55 ? Math.min(1, Math.max(0, (-dy - 30) / 80)) : 0;
+      };
+      const onUp = () => {
+        if (!dragging) return;
+        dragging = false; card.classList.add('animating');
+        if (dx > 95) completeSwipe('right', card);
+        else if (dx < -95) completeSwipe('left', card);
+        else if (dy < -95 && Math.abs(dx) < 70) completeSwipe('up', card);
+        else {
+          card.style.transform = 'translate3d(0,0,0) rotate(0deg)';
+          likeStamp.style.opacity = 0; nopeStamp.style.opacity = 0; superStamp.style.opacity = 0;
+        }
+        setTimeout(() => { wasDragging = false; }, 60);
+      };
+
+      card.addEventListener('mousedown', onDown);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      card.addEventListener('touchstart', onDown, { passive: true });
+      card.addEventListener('touchmove', onMove, { passive: true });
+      card.addEventListener('touchend', onUp);
+    }
+
+    function triggerSwipe(dir) {
+      const card = document.getElementById('activeCard');
+      if (!card) return;
+      card.classList.add('animating');
+      if (dir === 'right') card.querySelector('.stamp-like').style.opacity = 1;
+      if (dir === 'left') card.querySelector('.stamp-nope').style.opacity = 1;
+      if (dir === 'up') card.querySelector('.stamp-super').style.opacity = 1;
+      completeSwipe(dir, card);
+    }
+
+    function completeSwipe(dir, card) {
+      const profile = PROFILES[currentIndex];
+      if (!profile) return;
+      if (dir === 'right') { card.style.transform = 'translate3d(420px, 30px, 0) rotate(22deg)'; card.style.opacity = '0'; likesCount++; }
+      else if (dir === 'left') { card.style.transform = 'translate3d(-420px, 30px, 0) rotate(-22deg)'; card.style.opacity = '0'; }
+      else if (dir === 'up') { card.style.transform = 'translate3d(0, -480px, 0) scale(0.9)'; card.style.opacity = '0'; likesCount++; }
+
+      document.getElementById('statLikes').textContent = likesCount;
+      historyStack.push(currentIndex);
+      currentIndex++; currentPhotoIdx = 0;
+      setTimeout(() => {
+        renderCardStack();
+        if ((dir === 'right' || dir === 'up') && profile.willMatch) openMatchOverlay(profile);
+      }, 260);
+    }
+
+    function rewindCard() {
+      if (!historyStack.length) { showToast('Нет анкет для возврата'); return; }
+      currentIndex = historyStack.pop(); currentPhotoIdx = 0; renderCardStack(); showToast('Анкета возвращена');
+    }
+    function resetDeck() { currentIndex = 0; currentPhotoIdx = 0; historyStack = []; renderCardStack(); }
+
+    function openDetailCurrent(e) {
+      if (e) e.stopPropagation();
+      const p = PROFILES[currentIndex] || PROFILES[0];
+      document.getElementById('detailPhoto').innerHTML = makePortraitSvg(p.photos[currentPhotoIdx] || p.photos[0]);
+      document.getElementById('detailBody').innerHTML = `
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:22px;font-weight:800">${p.name}, ${p.age}</span>
+            ${p.verified ? '<span class="badge-blue">Фото подтверждено</span>' : ''}
+          </div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.6);margin-top:3px">${p.job} · ${p.distance}</div>
+        </div>
+        <div style="padding:12px;border-radius:15px;background:#0C1220;border:1px solid rgba(59,130,246,0.28);display:flex;align-items:center;gap:10px">
+          <div style="width:32px;height:32px;border-radius:10px;background:rgba(37,99,235,0.22);display:flex;align-items:center;justify-content:center;color:#60A5FA">✦</div>
+          <div><div style="font-size:10px;text-transform:uppercase;color:rgba(255,255,255,0.45)">Цель знакомства</div><div style="font-size:12.5px;font-weight:700">${p.goal}</div></div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:rgba(255,255,255,0.45);margin-bottom:5px">О себе</div>
+          <p style="font-size:12.5px;line-height:1.5;color:rgba(255,255,255,0.86)">${p.bio}</p>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:rgba(255,255,255,0.45);margin-bottom:7px">Интересы</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">${p.tags.map(t => `<span style="padding:5px 11px;border-radius:99px;background:#11192C;border:1px solid rgba(255,255,255,0.1);font-size:11px;font-weight:600">${t}</span>`).join('')}</div>
+        </div>`;
+      document.getElementById('detailOverlay').classList.remove('hidden');
+    }
+    function closeDetail() { document.getElementById('detailOverlay').classList.add('hidden'); }
+
+    function openMatchOverlay(profile) {
+      lastMatchedProfile = profile; matchesCount++;
+      document.getElementById('statMatches').textContent = matchesCount;
+      document.getElementById('matchAvatarHer').innerHTML = profile.avatar;
+      document.getElementById('matchSubtitle').textContent = `Вы с ${profile.name} понравились друг другу`;
+      document.getElementById('matchOverlay').classList.remove('hidden');
+      if (!CHATS[profile.id]) {
+        CHATS[profile.id] = { id: profile.id, name: `${profile.name}, ${profile.age}`, avatar: profile.avatar, unread: 0, time: 'Сейчас', messages: [{ from: 'her', text: 'Привет! Круто, что у нас совпало 😉', time: 'Сейчас' }] };
+      }
+    }
+    function demoMatchScreen() { openTab('discover'); openMatchOverlay(PROFILES[0]); }
+    function closeMatchOverlay() { document.getElementById('matchOverlay').classList.add('hidden'); }
+    function goToMatchedChat() { closeMatchOverlay(); openTab('chats'); openChatRoom(lastMatchedProfile.id); }
+
+    function renderLikesGrid() {
+      document.getElementById('likesGrid').innerHTML = LIKES_DATA.map(item => `
+        <div class="like-card" onclick="likeBack('${item.name}')">
+          <div class="like-card-bg ${likesRevealed ? '' : 'blurred'}">${makePortraitSvg(item.photo)}</div>
+          <div class="like-heart-badge">♥</div>
+          <div class="like-card-info">
+            <div style="font-size:13px;font-weight:800">${likesRevealed ? `${item.name}, ${item.age}` : 'Скрыто'}</div>
+            <div style="font-size:10px;color:#93C5FD">${item.dist}</div>
+          </div>
+        </div>`).join('');
+    }
+    function toggleLikesReveal() {
+      likesRevealed = !likesRevealed;
+      document.getElementById('revealBtn').textContent = likesRevealed ? 'Скрыть' : 'Показать';
+      renderLikesGrid();
+    }
+    function likeBack(name) {
+      if (!likesRevealed) { toggleLikesReveal(); showToast('Симпатии открыты (демо)'); return; }
+      showToast(`Взаимный лайк с ${name}!`);
+    }
+
+    function renderChatsList() {
+      const list = Object.values(CHATS);
+      document.getElementById('newMatchesRow').innerHTML = list.map(c => `
+        <button class="match-chip" onclick="openChatRoom('${c.id}')">
+          <div class="match-ring"><div class="match-ring-in">${c.avatar}</div></div>
+          <span style="font-size:10.5px;font-weight:600;color:rgba(255,255,255,0.85)">${c.name.split(',')[0]}</span>
+        </button>`).join('');
+
+      document.getElementById('dialogsList').innerHTML = list.map(c => {
+        const last = c.messages[c.messages.length - 1];
+        return `
+          <div class="dialog-item" onclick="openChatRoom('${c.id}')">
+            <div class="dialog-av">${c.avatar}</div>
+            <div class="dialog-main">
+              <div class="dialog-top"><b style="font-size:13px">${c.name}</b><span style="font-size:10px;color:rgba(255,255,255,0.45)">${c.time}</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <div class="dialog-msg">${last ? last.text : ''}</div>
+                ${c.unread ? `<span class="unread-dot">${c.unread}</span>` : ''}
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openChatRoom(id) {
+      activeChatId = id; const chat = CHATS[id]; if (!chat) return;
+      chat.unread = 0;
+      document.getElementById('chatListView').classList.add('hidden');
+      document.getElementById('chatRoomView').classList.remove('hidden');
+      document.getElementById('chatRoomName').textContent = chat.name;
+      document.getElementById('chatRoomAvatar').innerHTML = chat.avatar;
+      renderChatMessages();
+    }
+    function closeChatRoom() {
+      document.getElementById('chatRoomView').classList.add('hidden');
+      document.getElementById('chatListView').classList.remove('hidden');
+      renderChatsList();
+    }
+    function renderChatMessages() {
+      const box = document.getElementById('chatMessages');
+      box.innerHTML = CHATS[activeChatId].messages.map(m => `
+        <div class="msg-row ${m.from}">
+          <div class="msg-bubble ${m.from}"><div>${m.text}</div><div class="msg-time">${m.time}</div></div>
+        </div>`).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim(); if (!text) return;
+      CHATS[activeChatId].messages.push({ from: 'me', text, time: 'Сейчас' });
+      input.value = ''; renderChatMessages();
+    }
+
+    function renderShowcase() {
+      if (showcaseBuilt) return;
+      showcaseBuilt = true;
+      const p1 = PROFILES[0], p3 = PROFILES[2];
+      const wrap = (title, sub, body) => `
+        <div class="showcase-item">
+          <div class="phone-frame mini">
+            <div style="padding:10px 16px 8px;display:flex;justify-content:space-between;font-size:10px;font-weight:700;border-bottom:1px solid rgba(255,255,255,0.07)">
+              <span>12:40</span><span style="letter-spacing:0.12em;color:#60A5FA">PULSE</span><span>5G</span>
+            </div>
+            <div style="flex:1;position:relative;overflow:hidden;background:#05070D">${body}</div>
+          </div>
+          <div class="showcase-cap"><b>${title}</b><span>${sub}</span></div>
+        </div>`;
+
+      const s1 = `
+        <div style="height:100%;display:flex;flex-direction:column;padding:10px">
+          <div style="position:relative;flex:1;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,0.1)">
+            ${makePortraitSvg(p1.photos[0])}
+            <div style="position:absolute;top:10px;left:10px;right:10px;display:flex;gap:4px"><div style="flex:1;height:2.5px;background:#fff;border-radius:9px"></div><div style="flex:1;height:2.5px;background:rgba(255,255,255,0.3);border-radius:9px"></div><div style="flex:1;height:2.5px;background:rgba(255,255,255,0.3);border-radius:9px"></div></div>
+            <div style="position:absolute;left:12px;right:12px;bottom:12px">
+              <div style="font-size:19px;font-weight:800">Алина, 23 <span style="display:inline-block;width:15px;height:15px;border-radius:50%;background:#2563EB;font-size:9px;text-align:center;line-height:15px;vertical-align:middle">✓</span></div>
+              <div style="font-size:10.5px;color:#93C5FD;margin-top:3px">● в сети · 2 км от тебя</div>
+              <div style="display:flex;gap:5px;margin-top:7px"><span class="card-tag">Дизайн</span><span class="card-tag">Кофе</span><span class="card-tag">Винил</span></div>
+            </div>
+          </div>
+          <div style="padding-top:10px;display:flex;justify-content:center;gap:12px;align-items:center">
+            <div class="action-btn btn-nope" style="width:42px;height:42px;font-size:14px">✕</div>
+            <div class="action-btn btn-super" style="width:36px;height:36px;font-size:12px">★</div>
+            <div class="action-btn btn-like" style="width:42px;height:42px;font-size:15px">♥</div>
+          </div>
+        </div>`;
+
+      const s2 = `
+        <div style="height:100%;display:flex;flex-direction:column">
+          <div style="height:205px;position:relative">${makePortraitSvg(p3.photos[0])}</div>
+          <div style="flex:1;margin-top:-16px;position:relative;border-radius:20px 20px 0 0;background:#05070D;border-top:1px solid rgba(255,255,255,0.1);padding:14px;display:flex;flex-direction:column;gap:10px">
+            <div><div style="font-size:18px;font-weight:800">Лера, 22 <span class="badge-blue" style="font-size:9px">✓ Вериф.</span></div><div style="font-size:10.5px;color:rgba(255,255,255,0.55)">Архитектор · 3 км от тебя</div></div>
+            <div style="padding:9px;border-radius:12px;background:#0C1220;border:1px solid rgba(59,130,246,0.28);font-size:10.5px"><span style="display:block;font-size:9px;text-transform:uppercase;color:rgba(255,255,255,0.45)">Цель</span><b>Встречи и химия</b></div>
+            <p style="font-size:10.5px;color:rgba(255,255,255,0.82);line-height:1.45">Ценю эстетику, честность и вкусную азиатскую кухню. Свайпай вправо, если любишь гулять до рассвета.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:5px">${p3.tags.map(t => `<span style="padding:3px 8px;border-radius:99px;background:#11192C;border:1px solid rgba(255,255,255,0.1);font-size:9.5px">${t}</span>`).join('')}</div>
+          </div>
+        </div>`;
+
+      const s3 = `
+        <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;background:radial-gradient(circle at 50% 35%, rgba(37,99,235,0.45), #05070D 68%)">
+          <span class="badge-blue" style="font-size:9.5px;text-transform:uppercase;margin-bottom:8px">Взаимно</span>
+          <div style="font-size:24px;font-weight:900">IT’S A MATCH!</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.72);margin-top:4px">Вы с Алиной понравились друг другу</div>
+          <div style="display:flex;align-items:center;justify-content:center;margin:22px 0">
+            <div style="width:76px;height:76px;border-radius:50%;padding:3px;background:#fff;margin-right:-12px"><div style="width:100%;height:100%;border-radius:50%;overflow:hidden">${myAvatarSvg}</div></div>
+            <div style="width:32px;height:32px;border-radius:50%;background:#2563EB;border:2px solid #05070D;z-index:5;display:flex;align-items:center;justify-content:center;font-size:12px">♥</div>
+            <div style="width:76px;height:76px;border-radius:50%;padding:3px;background:linear-gradient(135deg,#2563EB,#38BDF8);margin-left:-12px"><div style="width:100%;height:100%;border-radius:50%;overflow:hidden">${p1.avatar}</div></div>
+          </div>
+          <div class="blue-cta" style="padding:10px;font-size:11.5px">Написать сообщение</div>
+          <div class="ghost-cta" style="padding:8px;font-size:10.5px">Открыть в Telegram ↗</div>
+        </div>`;
+
+      const s4 = `
+        <div style="height:100%;display:flex;flex-direction:column">
+          <div class="chat-header">
+            <div style="display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:50%;overflow:hidden;border:1px solid #60A5FA">${p1.avatar}</div><div><div style="font-size:11.5px;font-weight:700">Алина, 23</div><div style="font-size:9px;color:#60A5FA">● в сети</div></div></div>
+            <span class="badge-blue" style="font-size:9px">В ТГ ↗</span>
+          </div>
+          <div style="flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:10.5px">
+            <div class="msg-bubble her" style="font-size:10.5px">Привет! Классный профиль 🔥</div>
+            <div class="msg-bubble me" style="margin-left:auto;font-size:10.5px">Привет! Спасибо, тоже сразу тебя заметил</div>
+            <div class="msg-bubble her" style="font-size:10.5px">Пойдём на кофе в субботу?</div>
+            <div class="msg-bubble me" style="margin-left:auto;font-size:10.5px">Давай, в 18:00 на Патриках!</div>
+          </div>
+          <div class="chat-form"><div class="chat-input" style="font-size:10px;color:rgba(255,255,255,0.4)">Написать сообщение...</div><div class="chat-send" style="width:28px;height:28px;font-size:10px">➤</div></div>
+        </div>`;
+
+      const s5 = `
+        <div style="height:100%;padding:14px;display:flex;flex-direction:column;justify-content:space-between">
+          <div>
+            <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:12px">
+              <div style="width:64px;height:64px;border-radius:50%;padding:2px;background:linear-gradient(135deg,#2563EB,#38BDF8)"><div style="width:100%;height:100%;border-radius:50%;overflow:hidden">${myAvatarSvg}</div></div>
+              <div style="margin-top:8px;font-size:14px;font-weight:800">Влад, 26 <span style="color:#3B82F6">✓</span></div>
+              <div style="font-size:10px;color:rgba(255,255,255,0.5)">Москва · Telegram</div>
+            </div>
+            <div class="stats-row" style="margin-bottom:12px">
+              <div class="stat-box" style="padding:8px"><div class="stat-num" style="font-size:13px">14</div><div class="stat-lbl">Лайков</div></div>
+              <div class="stat-box hi" style="padding:8px"><div class="stat-num" style="font-size:13px;color:#60A5FA">3</div><div class="stat-lbl">Мэтчей</div></div>
+              <div class="stat-box" style="padding:8px"><div class="stat-num" style="font-size:13px">2 ★</div><div class="stat-lbl">Супер</div></div>
+            </div>
+            <div class="filter-card" style="padding:11px;gap:10px">
+              <div class="small-label" style="margin:0;font-size:9.5px">Фильтры</div>
+              <div><div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:4px"><span>Дистанция</span><b>15 км</b></div><div style="height:4px;border-radius:9px;background:rgba(255,255,255,0.14)"><div style="width:50%;height:100%;border-radius:9px;background:#2563EB"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:4px"><span>Возраст</span><b>18 – 28</b></div><div style="height:4px;border-radius:9px;background:rgba(255,255,255,0.14)"><div style="width:68%;height:100%;border-radius:9px;background:#38BDF8"></div></div></div>
+            </div>
+          </div>
+          <div class="white-cta" style="text-align:center;font-size:11px;padding:9px">Редактировать анкету</div>
+        </div>`;
+
+      document.getElementById('showcaseGrid').innerHTML =
+        wrap('1. Лента свайпов', 'Главный экран (как Tinder)', s1) +
+        wrap('2. Полная анкета', 'Цель, био, интересы', s2) +
+        wrap('3. Взаимный мэтч', 'Совпадение + переход в чат', s3) +
+        wrap('4. Встроенный чат', 'Плюс кнопка «В Telegram»', s4) +
+        wrap('5. Профиль и фильтры', 'Статистика, дистанция, возраст', s5);
+    }
+
+    renderCardStack();
+    renderLikesGrid();
+    renderChatsList();
+  </script>
+</body>
+</html>
